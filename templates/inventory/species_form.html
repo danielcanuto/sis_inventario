@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}
+    {% if form.instance.pk %}Editar Espécie{% else %}Nova Espécie{% endif %} | Codex Locus
+{% endblock %}
+
+{% block header_title %}Construtor de Formulário{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto bg-white shadow-sm border border-gray-200 rounded-lg overflow-hidden">
+    <div class="px-6 py-5 border-b border-gray-200 bg-gray-50">
+        <h3 class="text-lg leading-6 font-medium text-gray-900">
+            Definição da Espécie Documental
+        </h3>
+        <p class="mt-1 text-sm text-gray-500">
+            Defina o nome da espécie e construa visualmente os campos que o operador deverá preencher.
+        </p>
+    </div>
+
+    <form method="post" id="species-form" class="px-6 py-6 space-y-8">
+        {% csrf_token %}
+        
+        <!-- Campos Básicos -->
+        <div class="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-2">
+            <div class="sm:col-span-1">
+                <label for="{{ form.name.id_for_label }}" class="block text-sm font-medium text-gray-700">Nome da Espécie *</label>
+                {{ form.name }}
+            </div>
+            <div class="sm:col-span-2">
+                <label for="{{ form.description.id_for_label }}" class="block text-sm font-medium text-gray-700">Descrição</label>
+                {{ form.description }}
+            </div>
+        </div>
+
+        <!-- CONSTRUTOR VISUAL DE CAMPOS (JSON BUILDER) -->
+        <div class="pt-6 mt-6 border-t border-gray-200">
+            <div class="flex items-center justify-between mb-4">
+                <h4 class="text-md font-medium text-gray-900">Construtor Visual de Campos</h4>
+                <button type="button" id="add-field-btn" class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none">
+                    + Adicionar Novo Campo
+                </button>
+            </div>
+            
+            <!-- Lista onde os campos aparecerão -->
+            <div id="fields-container" class="space-y-3 bg-gray-50 p-4 rounded-md border border-gray-200">
+                <p id="empty-fields-msg" class="text-sm text-gray-500 text-center py-4">Nenhum campo específico definido. Clique em "Adicionar Novo Campo".</p>
+            </div>
+        </div>
+
+        <!-- Hidden input for JSON Schema -->
+        {{ form.metadata_schema }}
+
+        <!-- Botões -->
+        <div class="pt-5 border-t border-gray-200 flex justify-end gap-3">
+            <a href="{% url 'inventory:species_list' %}" class="bg-white py-2 px-4 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none">
+                Cancelar
+            </a>
+            <button type="submit" class="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none">
+                Salvar Molde
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- ========================================== -->
+<!-- JAVASCRIPT DO CONSTRUTOR VISUAL            -->
+<!-- ========================================== -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const container = document.getElementById('fields-container');
+    const btnAdd = document.getElementById('add-field-btn');
+    const jsonInput = document.getElementById('id_metadata_schema');
+    const form = document.getElementById('species-form');
+    const emptyMsg = document.getElementById('empty-fields-msg');
+    
+    // Lista de campos carregada na memória
+    let fields = [];
+
+    // Tenta carregar o JSON existente se for edição
+    try {
+        if(jsonInput.value && jsonInput.value !== '[]') {
+            fields = JSON.parse(jsonInput.value);
+        }
+    } catch(e) { console.error("Erro ao ler JSON existente"); }
+
+    function renderFields() {
+        container.innerHTML = '';
+        if (fields.length === 0) {
+            container.appendChild(emptyMsg);
+            emptyMsg.style.display = 'block';
+            return;
+        }
+
+        fields.forEach((field, index) => {
+            const row = document.createElement('div');
+            row.className = "flex items-center gap-4 bg-white p-3 rounded border border-gray-200 shadow-sm";
+            
+            // Label Input (O que o usuário vê)
+            const labelDiv = document.createElement('div');
+            labelDiv.className = "flex-1";
+            labelDiv.innerHTML = `<label class="block text-xs font-medium text-gray-500">Nome na Tela (Label)</label>
+                                  <input type="text" class="field-label mt-1 block w-full rounded-md border-gray-300 sm:text-sm" value="${field.label}" placeholder="Ex: Processo Associado">`;
+            
+            // Name Input (Chave do Banco de dados - Readonly auto-gerado)
+            const nameDiv = document.createElement('div');
+            nameDiv.className = "flex-1";
+            nameDiv.innerHTML = `<label class="block text-xs font-medium text-gray-500">Nome no Banco (Chave)</label>
+                                 <input type="text" class="field-name mt-1 block w-full rounded-md border-gray-300 sm:text-sm bg-gray-50" value="${field.name}" placeholder="ex: processo_associado" readonly>`;
+
+            // Remove Button
+            const actionDiv = document.createElement('div');
+            actionDiv.innerHTML = `<button type="button" class="mt-5 text-red-500 hover:text-red-700" title="Remover Campo">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </button>`;
+
+            // Lógica para auto-gerar a Chave quando digita a Label
+            const labelInput = labelDiv.querySelector('.field-label');
+            const nameInput = nameDiv.querySelector('.field-name');
+            
+            labelInput.addEventListener('input', function() {
+                // Se a chave estiver vazia ou for igual ao que a label iria gerar, atualiza
+                const generatedName = this.value.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+                nameInput.value = generatedName;
+                field.label = this.value;
+                field.name = generatedName;
+            });
+
+            // Lógica de Remover
+            actionDiv.querySelector('button').addEventListener('click', function() {
+                fields.splice(index, 1);
+                renderFields();
+            });
+
+            row.appendChild(labelDiv);
+            row.appendChild(nameDiv);
+            row.appendChild(actionDiv);
+            container.appendChild(row);
+        });
+    }
+
+    btnAdd.addEventListener('click', function() {
+        fields.push({name: '', label: '', type: 'text'});
+        renderFields();
+    });
+
+    // Quando o formulário vai salvar, empacota tudo no input oculto
+    form.addEventListener('submit', function(e) {
+        // Limpa campos vazios antes de salvar
+        const validFields = fields.filter(f => f.name.trim() !== '' && f.label.trim() !== '');
+        jsonInput.value = JSON.stringify(validFields);
+    });
+
+    // Render Inicial
+    renderFields();
+});
+</script>
+{% endblock %}

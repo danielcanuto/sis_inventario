@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  /* Identidade Visual Premium (Governamental Moderno) */
+  --color-primary-50: oklch(0.97 0.01 240);
+  --color-primary-500: oklch(0.55 0.12 250);
+  --color-primary-600: oklch(0.45 0.12 250);
+  --color-surface: oklch(0.99 0 0);
+  --color-background: oklch(0.96 0.01 240);
+
+  /* Fontes modernas */
+  --font-sans: 'Inter', system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: oklch(0.2 0 0);
+    font-family: var(--font-sans);
+  }
+}

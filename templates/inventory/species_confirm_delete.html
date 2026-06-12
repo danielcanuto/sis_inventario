@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Excluir Espécie | Codex Locus{% endblock %}
+{% block header_title %}Confirmação de Exclusão{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto bg-white p-8 rounded-lg shadow-sm border border-red-100 mt-10 text-center">
+    <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 mb-4">
+        <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+        </svg>
+    </div>
+    
+    <h3 class="text-lg leading-6 font-medium text-gray-900 mb-2">Excluir Espécie Documental</h3>
+    <div class="mt-2 text-sm text-gray-500 text-left bg-gray-50 p-4 rounded-md mb-6">
+        <p><strong>Nome:</strong> {{ object.name }}</p>
+    </div>
+    <p class="text-sm text-gray-500 mb-6">Tem certeza que deseja excluir esta Espécie? Formulários dependentes podem ser afetados.</p>
+    
+    <form method="post" class="flex justify-center space-x-4">
+        {% csrf_token %}
+        <a href="{% url 'inventory:species_list' %}" class="inline-flex justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none">
+            Cancelar
+        </a>
+        <button type="submit" class="inline-flex justify-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-red-700 focus:outline-none">
+            Sim, Excluir
+        </button>
+    </form>
+</div>
+{% endblock %}

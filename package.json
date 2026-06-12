@@ -1,0 +1,13 @@
+{
+  "name": "codex-locus-frontend",
+  "version": "1.0.0",
+  "description": "Compilador Tailwind CSS v4",
+  "scripts": {
+    "build": "npx @tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css",
+    "dev": "npx @tailwindcss/cli -i ./static/css/input.css -o ./static/css/output.css --watch"
+  },
+  "dependencies": {
+    "tailwindcss": "^4.0.0",
+    "@tailwindcss/cli": "^4.0.0"
+  }
+}
