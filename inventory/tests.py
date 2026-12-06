@@ -134,3 +134,79 @@ class CodexLocusTestCase(APITestCase):
         response_empty = self.client.get(url, {'specific_metadata__tipo_ato': 'Exoneração'})
         results_empty = response_empty.data.get('results', response_empty.data)
         self.assertEqual(len(results_empty), 0)
+
+    def test_document_species_crud_by_staff_and_non_staff(self):
+        """Testa o CRUD de Espécies Documentais por staff e não-staff"""
+        url = reverse('inventory:api-species-list')
+        
+        # 1. Tentar criar como não-autenticado (deve falhar)
+        res_unauth = self.client.post(url, {
+            "name": "Nova Espécie",
+            "description": "Qualquer coisa",
+            "fields": []
+        }, format='json')
+        self.assertEqual(res_unauth.status_code, status.HTTP_401_UNAUTHORIZED)
+        
+        # 2. Tentar criar como autenticado mas não-staff (deve falhar)
+        token_url = reverse('token_obtain_pair')
+        token_res = self.client.post(token_url, {
+            "username": self.username,
+            "password": self.password
+        })
+        self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {token_res.data["access"]}')
+        
+        res_non_staff = self.client.post(url, {
+            "name": "Nova Espécie",
+            "description": "Qualquer coisa",
+            "fields": []
+        }, format='json')
+        self.assertEqual(res_non_staff.status_code, status.HTTP_403_FORBIDDEN)
+        
+        # 3. Dar permissão de staff e tentar criar
+        self.user.is_staff = True
+        self.user.save()
+        
+        # Gerar novo token para atualizar claims se necessário (ou o middleware do django lê do BD diretamente)
+        res_staff = self.client.post(url, {
+            "name": "Resoluções",
+            "description": "Atos decisórios de órgãos colegiados",
+            "fields": [
+                {
+                    "name": "tipo_resolucao",
+                    "label": "Tipo de Resolução",
+                    "field_type": "select",
+                    "choices": "Interna, Externa"
+                }
+            ]
+        }, format='json')
+        
+        self.assertEqual(res_staff.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res_staff.data['name'], "Resoluções")
+        self.assertEqual(len(res_staff.data['fields']), 1)
+        self.assertEqual(res_staff.data['fields'][0]['name'], "tipo_resolucao")
+        
+        # 4. Editar espécie
+        edit_url = reverse('inventory:api-species-detail', args=[res_staff.data['id']])
+        res_edit = self.client.put(edit_url, {
+            "name": "Resoluções Editadas",
+            "description": "Descrição atualizada",
+            "fields": [
+                {
+                    "name": "tipo_resolucao",
+                    "label": "Tipo Atualizado",
+                    "field_type": "text"
+                },
+                {
+                    "name": "novo_campo",
+                    "label": "Novo Campo Adicional",
+                    "field_type": "date"
+                }
+            ]
+        }, format='json')
+        self.assertEqual(res_edit.status_code, status.HTTP_200_OK)
+        self.assertEqual(res_edit.data['name'], "Resoluções Editadas")
+        self.assertEqual(len(res_edit.data['fields']), 2)
+        
+        # 5. Excluir espécie
+        res_delete = self.client.delete(edit_url)
+        self.assertEqual(res_delete.status_code, status.HTTP_204_NO_CONTENT)

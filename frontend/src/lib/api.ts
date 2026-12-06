@@ -74,6 +74,7 @@ export interface PaginatedResponse<T> {
 export interface DocumentSpecies {
   id: number;
   name: string;
+  description?: string | null;
   fields?: MetadataFieldDef[];
 }
 

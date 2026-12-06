@@ -1,21 +1,29 @@
 from django.db import models
 from rest_framework import viewsets
-from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly
+from rest_framework.permissions import AllowAny, IsAuthenticatedOrReadOnly, BasePermission, SAFE_METHODS
 from rest_framework.pagination import PageNumberPagination
 from .models import Document, DocumentSpecies, Authority, ProducingUnit
 from .serializers import DocumentSerializer, DocumentSpeciesSerializer, AuthoritySerializer, ProducingUnitSerializer
+
+class IsStaffOrReadOnly(BasePermission):
+    """
+    Permite leitura pública, mas escrita apenas para usuários autenticados da equipe (is_staff).
+    """
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return True
+        return bool(request.user and request.user.is_authenticated and request.user.is_staff)
 
 class StandardResultsSetPagination(PageNumberPagination):
     page_size = 20
     page_size_query_param = 'page_size'
     max_page_size = 100
 
-class DocumentSpeciesViewSet(viewsets.ReadOnlyModelViewSet):
+class DocumentSpeciesViewSet(viewsets.ModelViewSet):
     """
-    API endpoint para listar as espécies e seus campos dinâmicos.
-    Somente leitura no frontend. Gestão continua no Django Admin.
+    API endpoint para CRUD completo das espécies e seus campos dinâmicos.
     """
-    permission_classes = [AllowAny]
+    permission_classes = [IsStaffOrReadOnly]
     queryset = DocumentSpecies.objects.prefetch_related('fields').all()
     serializer_class = DocumentSpeciesSerializer
 

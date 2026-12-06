@@ -53,6 +53,22 @@ export default function InventoryLayout({
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
               <span>API Conectada</span>
             </div>
+
+            {/* Links de navegação administrativa */}
+            <nav className="hidden md:flex items-center space-x-4 pl-4 border-l border-border">
+              <Link 
+                href="/inventory" 
+                className="text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Documentos
+              </Link>
+              <Link 
+                href="/inventory/species" 
+                className="text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+              >
+                Espécies & Metadados
+              </Link>
+            </nav>
           </div>
 
           {/* Lado Direito - Perfil do Servidor e Logout */}

@@ -4,14 +4,57 @@ from .models import Document, DocumentSpecies, MetadataFieldDef, Authority, Auth
 class MetadataFieldDefSerializer(serializers.ModelSerializer):
     class Meta:
         model = MetadataFieldDef
-        fields = ['name', 'label', 'field_type', 'choices']
+        fields = ['id', 'name', 'label', 'field_type', 'choices']
+        extra_kwargs = {
+            'name': {
+                'validators': []
+            }
+        }
 
 class DocumentSpeciesSerializer(serializers.ModelSerializer):
-    fields = MetadataFieldDefSerializer(many=True, read_only=True)
+    fields = MetadataFieldDefSerializer(many=True, required=False)
     
     class Meta:
         model = DocumentSpecies
         fields = ['id', 'name', 'description', 'fields']
+
+    def create(self, validated_data):
+        fields_data = self.initial_data.get('fields', [])
+        species = DocumentSpecies.objects.create(
+            name=validated_data.get('name'),
+            description=validated_data.get('description', '')
+        )
+        self._save_fields(species, fields_data)
+        return species
+
+    def update(self, instance, validated_data):
+        fields_data = self.initial_data.get('fields', [])
+        instance.name = validated_data.get('name', instance.name)
+        instance.description = validated_data.get('description', instance.description)
+        instance.save()
+        
+        instance.fields.clear()
+        self._save_fields(instance, fields_data)
+        return instance
+
+    def _save_fields(self, species, fields_data):
+        for field_item in fields_data:
+            name = field_item.get('name')
+            if not name:
+                continue
+            label = field_item.get('label', name)
+            field_type = field_item.get('field_type', 'text')
+            choices = field_item.get('choices')
+            
+            field_obj, created = MetadataFieldDef.objects.update_or_create(
+                name=name,
+                defaults={
+                    'label': label,
+                    'field_type': field_type,
+                    'choices': choices
+                }
+            )
+            species.fields.add(field_obj)
 
 class AuthorityRoleSerializer(serializers.ModelSerializer):
     profile_name = serializers.CharField(source='profile.name', read_only=True)
