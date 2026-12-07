@@ -90,6 +90,22 @@ export interface ProducingUnit {
   description?: string;
 }
 
+export type WorkflowStatus = 'RASCUNHO' | 'EM_REVISAO' | 'HOMOLOGADO';
+
+export interface CurrentUser {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  cpf: string | null;
+  is_staff: boolean;
+  is_superuser: boolean;
+  is_archive_staff: boolean;
+  roles: string[];
+  permissions: string[];
+}
+
 export interface Document {
   id: number;
   identifier: string;
@@ -99,6 +115,7 @@ export interface Document {
   species_detail: DocumentSpecies;
   is_digitized: boolean;
   access_level?: string;
+  workflow_status?: WorkflowStatus;
   specific_metadata?: Record<string, string | number | boolean>;
   producing_unit?: number | null;
   producing_unit_detail?: ProducingUnit | null;

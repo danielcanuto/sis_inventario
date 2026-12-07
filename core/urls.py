@@ -26,9 +26,10 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('', index, name='index'),
     
-    # Endpoints de Autenticação JWT
+    # Endpoints de Autenticação JWT e Perfil do Usuário
     path('api/token/', TokenObtainPairView.as_view(), name='token_obtain_pair'),
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('api/accounts/', include('accounts.urls', namespace='accounts')),
     
     path('inventory/', include('inventory.urls', namespace='inventory')),
 ]

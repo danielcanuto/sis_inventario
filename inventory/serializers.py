@@ -104,5 +104,5 @@ class DocumentSerializer(serializers.ModelSerializer):
             'id', 'species', 'species_detail', 'producing_unit', 'producing_unit_detail',
             'identifier', 'date_produced', 'title_or_subject', 'authorities', 'authorities_detail', 
             'conservation_state', 'box', 'is_digitized', 'digital_file_code', 
-            'access_level', 'notes', 'specific_metadata'
+            'access_level', 'workflow_status', 'notes', 'specific_metadata'
         ]

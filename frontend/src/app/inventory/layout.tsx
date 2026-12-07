@@ -4,19 +4,11 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { AuthProvider, useAuthUser } from "@/components/auth/AuthProvider";
 
-export default function InventoryLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function InventoryShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
+  const { user, loadingUser, canManageSpecies } = useAuthUser();
 
   const handleLogout = () => {
     localStorage.removeItem("access_token");
@@ -24,14 +16,25 @@ export default function InventoryLayout({
     router.push("/");
   };
 
-  if (!mounted) return null;
+  const displayName = user
+    ? user.first_name || user.username
+    : loadingUser
+      ? "Carregando..."
+      : "Visitante";
+
+  const displayRole = user
+    ? user.roles.length > 0
+      ? user.roles.join(" • ")
+      : user.is_superuser
+        ? "Superusuário"
+        : "Usuário"
+    : "Acesso Público";
 
   return (
     <div className="min-h-screen bg-background flex flex-col transition-colors duration-200">
       {/* HEADER CORPORATIVO GLOBAL */}
       <header className="sticky top-0 z-50 w-full border-b border-border bg-card/85 backdrop-blur-md shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          
           {/* Lado Esquerdo - Logotipo e Navegação */}
           <div className="flex items-center space-x-6">
             <Link href="/inventory" className="flex items-center space-x-3 group">
@@ -56,31 +59,32 @@ export default function InventoryLayout({
 
             {/* Links de navegação administrativa */}
             <nav className="hidden md:flex items-center space-x-4 pl-4 border-l border-border">
-              <Link 
-                href="/inventory" 
+              <Link
+                href="/inventory"
                 className="text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
               >
                 Documentos
               </Link>
-              <Link 
-                href="/inventory/species" 
-                className="text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-              >
-                Espécies & Metadados
-              </Link>
+              {canManageSpecies && (
+                <Link
+                  href="/inventory/species"
+                  className="text-xs font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  Espécies & Metadados
+                </Link>
+              )}
             </nav>
           </div>
 
           {/* Lado Direito - Perfil do Servidor e Logout */}
           <div className="flex items-center space-x-4">
-            
             {/* Avatar & Perfil Info */}
             <div className="hidden md:flex flex-col text-right">
               <span className="text-sm font-semibold text-foreground leading-none">
-                Arquivista
+                {displayName}
               </span>
               <span className="text-xs text-muted-foreground mt-0.5">
-                Área Administrativa
+                {displayRole}
               </span>
             </div>
 
@@ -97,7 +101,6 @@ export default function InventoryLayout({
               Sair do Sistema
             </Button>
           </div>
-
         </div>
       </header>
 
@@ -106,5 +109,26 @@ export default function InventoryLayout({
         {children}
       </main>
     </div>
+  );
+}
+
+export default function InventoryLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [mounted, setMounted] = React.useState(false);
+
+  React.useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
+  return (
+    <AuthProvider>
+      <InventoryShell>{children}</InventoryShell>
+    </AuthProvider>
   );
 }

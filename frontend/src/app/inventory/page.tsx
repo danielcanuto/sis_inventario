@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { api, Document, DocumentSpecies, ProducingUnit, PaginatedResponse } from "@/lib/api";
+import { useAuthUser } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -10,6 +11,7 @@ import { Input } from "@/components/ui/input";
 
 export default function InventoryPage() {
   const router = useRouter();
+  const { canAddDocument, canEditDocument, canHomologate } = useAuthUser();
   const [documents, setDocuments] = useState<Document[]>([]);
   const [speciesList, setSpeciesList] = useState<DocumentSpecies[]>([]);
   const [producingUnitsList, setProducingUnitsList] = useState<ProducingUnit[]>([]);
@@ -143,12 +145,14 @@ export default function InventoryPage() {
             Gerencie e catalogue os documentos arquivados no acervo institucional.
           </p>
         </div>
-        <Button 
-          className="sm:w-auto self-start bg-primary text-primary-foreground font-semibold shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-transform" 
-          onClick={() => router.push('/inventory/create')}
-        >
-          + Novo Documento
-        </Button>
+        {canAddDocument && (
+          <Button 
+            className="sm:w-auto self-start bg-primary text-primary-foreground font-semibold shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-transform" 
+            onClick={() => router.push('/inventory/create')}
+          >
+            + Novo Documento
+          </Button>
+        )}
       </div>
 
       {/* METRICAS DE ATIVIDADE (KPIs) */}
@@ -310,6 +314,7 @@ export default function InventoryPage() {
                       </TableHead>
                     )}
                     <TableHead className="font-bold text-foreground py-3.5 text-center">Acesso</TableHead>
+                    <TableHead className="font-bold text-foreground py-3.5 text-center">Fluxo</TableHead>
                     <TableHead className="font-bold text-foreground py-3.5 text-center">Status</TableHead>
                     <TableHead className="font-bold text-foreground py-3.5 pr-4 text-right">Ações</TableHead>
                   </TableRow>
@@ -348,6 +353,21 @@ export default function InventoryPage() {
                         )}
                       </TableCell>
                       <TableCell className="py-3.5 text-center">
+                        {doc.workflow_status === "HOMOLOGADO" ? (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                            Homologado
+                          </span>
+                        ) : doc.workflow_status === "EM_REVISAO" ? (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                            Em Revisão
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-muted text-muted-foreground border border-border">
+                            Rascunho
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-3.5 text-center">
                         {doc.is_digitized ? (
                           <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/10">
                             Digitalizado
@@ -360,21 +380,25 @@ export default function InventoryPage() {
                       </TableCell>
                       <TableCell className="py-3.5 pr-4 text-right">
                         <div className="flex items-center justify-end gap-2">
-                          <Button 
-                            variant="outline"
-                            size="sm"
-                            onClick={() => router.push(`/inventory/${doc.id}/edit`)}
-                            className="h-7 px-2.5 text-xs font-semibold border-border text-foreground hover:bg-muted"
-                          >
-                            Editar
-                          </Button>
-                          <Button 
-                            size="sm"
-                            onClick={() => router.push(`/inventory/${doc.id}/process`)}
-                            className="h-7 px-2.5 text-xs font-semibold bg-primary text-primary-foreground"
-                          >
-                            Processar
-                          </Button>
+                          {canEditDocument && (doc.workflow_status !== "HOMOLOGADO" || canHomologate) && (
+                            <>
+                              <Button 
+                                variant="outline"
+                                size="sm"
+                                onClick={() => router.push(`/inventory/${doc.id}/edit`)}
+                                className="h-7 px-2.5 text-xs font-semibold border-border text-foreground hover:bg-muted"
+                              >
+                                Editar
+                              </Button>
+                              <Button 
+                                size="sm"
+                                onClick={() => router.push(`/inventory/${doc.id}/process`)}
+                                className="h-7 px-2.5 text-xs font-semibold bg-primary text-primary-foreground"
+                              >
+                                Processar
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </TableCell>
                     </TableRow>

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { api, DocumentSpecies, Authority, ProducingUnit, MetadataFieldDef, Document } from "@/lib/api";
+import { api, DocumentSpecies, Authority, ProducingUnit, MetadataFieldDef, Document, WorkflowStatus } from "@/lib/api";
+import { useAuthUser } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter, CardDescription } from "@/components/ui/card";
 import { Combobox } from "@/components/ui/combobox";
@@ -13,6 +14,7 @@ export default function EditDocumentPage() {
   const params = useParams();
   const router = useRouter();
   const id = params.id;
+  const { canChangeAccessLevel, canHomologate } = useAuthUser();
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -33,6 +35,7 @@ export default function EditDocumentPage() {
   const [dateProduced, setDateProduced] = useState("");
   const [isDigitized, setIsDigitized] = useState(false);
   const [accessLevel, setAccessLevel] = useState("OSTENSIVO");
+  const [workflowStatus, setWorkflowStatus] = useState<WorkflowStatus>("RASCUNHO");
   const [selectedAuthorities, setSelectedAuthorities] = useState<number[]>([]);
   
   // Metadados Dinâmicos (Schema Driven)
@@ -80,6 +83,7 @@ export default function EditDocumentPage() {
         setDateProduced(doc.date_produced || "");
         setIsDigitized(doc.is_digitized || false);
         setAccessLevel(doc.access_level || "OSTENSIVO");
+        setWorkflowStatus(doc.workflow_status || "RASCUNHO");
         setSelectedAuthorities(doc.authorities || []);
         setProducingUnit(doc.producing_unit?.toString() || "");
         
@@ -197,6 +201,7 @@ export default function EditDocumentPage() {
       date_produced: dateProduced || null,
       is_digitized: isDigitized,
       access_level: accessLevel,
+      workflow_status: workflowStatus,
       authorities: selectedAuthorities,
       specific_metadata: dynamicData
     };
@@ -410,12 +415,30 @@ export default function EditDocumentPage() {
                     <select 
                       id="access-level-select"
                       required
+                      disabled={!canChangeAccessLevel}
                       value={accessLevel} 
                       onChange={e => setAccessLevel(e.target.value)}
-                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors duration-200"
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors duration-200"
                     >
                       <option value="OSTENSIVO">Ostensivo</option>
                       <option value="RESTRITO">Restrito</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="workflow-status-select">Status no Fluxo *</Label>
+                    <select
+                      id="workflow-status-select"
+                      required
+                      value={workflowStatus}
+                      onChange={e => setWorkflowStatus(e.target.value as WorkflowStatus)}
+                      className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors duration-200"
+                    >
+                      <option value="RASCUNHO">Rascunho</option>
+                      <option value="EM_REVISAO">Em Revisão</option>
+                      {(canHomologate || workflowStatus === "HOMOLOGADO") && (
+                        <option value="HOMOLOGADO">Homologado</option>
+                      )}
                     </select>
                   </div>
                 </div>

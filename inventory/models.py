@@ -188,6 +188,19 @@ class Document(models.Model):
         db_index=True,
         verbose_name="Nível de Acesso"
     )
+
+    WORKFLOW_STATUS = [
+        ('RASCUNHO', 'Rascunho'),
+        ('EM_REVISAO', 'Em Revisão'),
+        ('HOMOLOGADO', 'Homologado'),
+    ]
+    workflow_status = models.CharField(
+        max_length=20,
+        choices=WORKFLOW_STATUS,
+        default='RASCUNHO',
+        db_index=True,
+        verbose_name="Status no Fluxo"
+    )
     
     # Observações genéricas
     notes = models.TextField(blank=True, null=True, verbose_name="Observações")
@@ -206,6 +219,11 @@ class Document(models.Model):
         verbose_name = "Documento"
         verbose_name_plural = "Documentos"
         ordering = ['-date_produced']
+        permissions = [
+            ("can_review_document", "Pode revisar documentos"),
+            ("can_homologate_document", "Pode homologar/publicar documentos"),
+            ("can_change_access_level", "Pode alterar grau de sigilo (Ostensivo/Restrito)"),
+        ]
 
     def __str__(self):
         return f"{self.species.name} - {self.identifier} ({self.date_produced})"
